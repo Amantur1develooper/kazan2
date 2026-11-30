@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if obj %}История — {{ obj.vehicle_name|truncatechars:40 }}{% else %}История склада авто{% endif %}{% endblock %}
+
+{% block page_header %}
+<div class="page-header flex-wrap gap-2">
+  <div>
+    <nav aria-label="breadcrumb" style="margin-bottom:.2rem">
+      <ol class="breadcrumb mb-0" style="font-size:.78rem">
+        <li class="breadcrumb-item"><a href="{% url 'vehicle_list' %}">Склад авто</a></li>
+        {% if obj %}<li class="breadcrumb-item"><a href="{% url 'vehicle_history' %}">История</a></li>{% endif %}
+        <li class="breadcrumb-item active">{% if obj %}{{ obj.vehicle_name|truncatechars:40 }}{% else %}История{% endif %}</li>
+      </ol>
+    </nav>
+    <h1><i class="bi bi-clock-history me-2" style="color:#007AFF"></i>
+      {% if obj %}История: {{ obj.vehicle_name|truncatechars:50 }}{% else %}История склада авто{% endif %}
+    </h1>
+    {% if obj %}
+    <p class="text-muted mb-0" style="font-size:.85rem">
+      Добавил: <b>{% if obj.created_by %}{{ obj.created_by.get_full_name|default:obj.created_by.username }}{% else %}неизвестно{% endif %}</b>
+      ({{ obj.created_at|date:"d.m.Y H:i" }})
+      {% if obj.updated_at %} · Последнее изменение: <b>{% if obj.updated_by %}{{ obj.updated_by.get_full_name|default:obj.updated_by.username }}{% else %}—{% endif %}</b> ({{ obj.updated_at|date:"d.m.Y H:i" }}){% endif %}
+    </p>
+    {% endif %}
+  </div>
+  {% if not obj and users %}
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <select name="user" class="form-select form-select-sm" onchange="this.form.submit()" style="min-width:180px">
+      <option value="">Все пользователи</option>
+      {% for u in users %}
+      <option value="{{ u.pk }}"{% if filter_user == u.pk|stringformat:"s" %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+.vh-row { display:grid; grid-template-columns:130px 150px 1fr; gap:12px; padding:.7rem 1rem; border-bottom:1px solid #f1f5f9; align-items:start; }
+.vh-row:last-child { border-bottom:0; }
+.vh-time { font-size:.8rem; color:#64748b; font-variant-numeric:tabular-nums; }
+.vh-user { font-size:.83rem; font-weight:700; color:#0f172a; overflow-wrap:anywhere; }
+.vh-act { display:inline-block; font-size:.7rem; font-weight:700; border-radius:20px; padding:2px 9px; margin-right:6px; }
+.vh-create { background:#dcfce7; color:#15803d; } .vh-update { background:#dbeafe; color:#1d4ed8; }
+.vh-sold { background:#fef9c3; color:#a16207; } .vh-delete { background:#fee2e2; color:#b91c1c; }
+.vh-import { background:#ede9fe; color:#6d28d9; }
+.vh-name { font-size:.85rem; font-weight:600; color:#1e293b; }
+.vh-changes { margin:.3rem 0 0; padding-left:1rem; font-size:.78rem; color:#475569; }
+@media (max-width:700px) { .vh-row { grid-template-columns:1fr; gap:2px; } }
+</style>
+
+<div class="card-section">
+  {% for l in logs %}
+  <div class="vh-row">
+    <div class="vh-time">{{ l.created_at|date:"d.m.Y H:i" }}</div>
+    <div class="vh-user">{% if l.user %}{{ l.user.get_full_name|default:l.user.username }}{% else %}<span style="color:#94a3b8">неизвестно</span>{% endif %}</div>
+    <div>
+      <span class="vh-act vh-{{ l.action }}">{{ l.get_action_display }}</span>
+      {% if not obj %}
+        {% if l.transaction %}<a href="{% url 'vehicle_history_item' l.transaction_id %}" class="vh-name">{{ l.vehicle_name }}</a>
+        {% else %}<span class="vh-name">{{ l.vehicle_name }}</span>{% endif %}
+      {% endif %}
+      {% if l.change_lines %}
+      <ul class="vh-changes">{% for c in l.change_lines %}<li>{{ c }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div style="padding:2rem;text-align:center;color:#94a3b8">
+    Записей пока нет. История пишется с момента обновления системы — действия до этого не сохранены.
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

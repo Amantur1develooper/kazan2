@@ -3,6 +3,8 @@ from . import views
 
 urlpatterns = [
     path('',              views.vehicle_list,   name='vehicle_list'),
+    path('history/',      views.vehicle_history, name='vehicle_history'),
+    path('<int:pk>/history/', views.vehicle_history, name='vehicle_history_item'),
     path('import/',       views.vehicle_import, name='vehicle_import'),
     path('add/',          views.vehicle_create, name='vehicle_create'),
     path('<int:pk>/edit/',   views.vehicle_edit,   name='vehicle_edit'),

@@ -11,16 +11,19 @@
     </h1>
     <p class="text-muted mb-0" style="font-size:.88rem">Учёт автомобилей как расчётного средства</p>
   </div>
-  {% if not is_vehicles_readonly %}
   <div class="d-flex gap-2">
+    <a href="{% url 'vehicle_history' %}" class="veh-btn veh-btn-secondary">
+      <i class="bi bi-clock-history me-1"></i>История
+    </a>
+  {% if not is_vehicles_readonly %}
     <a href="{% url 'vehicle_import' %}" class="veh-btn veh-btn-secondary">
       <i class="bi bi-arrow-up-tray me-1"></i>Импорт
     </a>
     <a href="{% url 'vehicle_create' %}" class="veh-btn veh-btn-primary">
       <i class="bi bi-plus me-1"></i>Добавить
     </a>
-  </div>
   {% endif %}
+  </div>
 </div>
 {% endblock %}
 
@@ -476,6 +479,9 @@
        data-source="{% if t.source_block %}{{ t.source_block.residential_complex.name }} / Блок {{ t.source_block.name }}{% else %}{{ t.source_text }}{% endif %}"
        data-target="{% if t.target_block %}{{ t.target_block.residential_complex.name }} / Блок {{ t.target_block.name }}{% else %}{{ t.target_text }}{% endif %}"
        data-notes="{{ t.notes }}"
+       data-added="{% if t.created_by %}{{ t.created_by.get_full_name|default:t.created_by.username }} · {% endif %}{{ t.created_at|date:'d.m.Y H:i' }}"
+       data-updated="{% if t.updated_at %}{% if t.updated_by %}{{ t.updated_by.get_full_name|default:t.updated_by.username }} · {% endif %}{{ t.updated_at|date:'d.m.Y H:i' }}{% endif %}"
+       data-history-url="{% url 'vehicle_history_item' t.pk %}"
        data-img="{% if t.image %}{{ t.image.url }}{% endif %}"
        data-passport="{% if t.image_passport %}{{ t.image_passport.url }}{% endif %}"
        data-edit-url="{% url 'vehicle_edit' t.pk %}">
@@ -624,6 +630,9 @@
             data-source="{% if t.source_block %}{{ t.source_block.residential_complex.name }} / Блок {{ t.source_block.name }}{% else %}{{ t.source_text }}{% endif %}"
             data-target="{% if t.target_block %}{{ t.target_block.residential_complex.name }} / Блок {{ t.target_block.name }}{% else %}{{ t.target_text }}{% endif %}"
             data-notes="{{ t.notes }}"
+       data-added="{% if t.created_by %}{{ t.created_by.get_full_name|default:t.created_by.username }} · {% endif %}{{ t.created_at|date:'d.m.Y H:i' }}"
+       data-updated="{% if t.updated_at %}{% if t.updated_by %}{{ t.updated_by.get_full_name|default:t.updated_by.username }} · {% endif %}{{ t.updated_at|date:'d.m.Y H:i' }}{% endif %}"
+       data-history-url="{% url 'vehicle_history_item' t.pk %}"
             data-img="{% if t.image %}{{ t.image.url }}{% endif %}"
             data-passport="{% if t.image_passport %}{{ t.image_passport.url }}{% endif %}"
             data-edit-url="{% url 'vehicle_edit' t.pk %}">
@@ -779,6 +788,9 @@
           <div id="detailRowTarget"     class="dm-row"><span class="dm-lbl">Объект расхода</span><span id="detailTarget"      class="dm-val"></span></div>
           <div id="detailRowPurpose"    class="dm-row"><span class="dm-lbl">Назначение</span>   <span id="detailPurpose"      class="dm-val"></span></div>
           <div id="detailRowNotes"      class="dm-row" style="grid-column:1/-1"><span class="dm-lbl">Примечания</span><span id="detailNotes" class="dm-val"></span></div>
+          <div id="detailRowAdded"      class="dm-row"><span class="dm-lbl">Добавил</span>      <span id="detailAdded"        class="dm-val"></span></div>
+          <div id="detailRowUpdated"    class="dm-row"><span class="dm-lbl">Последнее изменение</span><span id="detailUpdated" class="dm-val"></span></div>
+          <div class="dm-row" style="grid-column:1/-1"><a id="detailHistory" href="#" class="veh-btn veh-btn-secondary veh-btn-sm"><i class="bi bi-clock-history me-1"></i>История этой машины</a></div>
         </div>
 
         {# Money #}
@@ -897,6 +909,9 @@
       setRow('detailRowTarget',   'detailTarget',   d.target);
       setRow('detailRowPurpose',  'detailPurpose',  d.purpose);
       setRow('detailRowNotes',    'detailNotes',    d.notes);
+      setRow('detailRowAdded',    'detailAdded',    d.added);
+      setRow('detailRowUpdated',  'detailUpdated',  d.updated);
+      document.getElementById('detailHistory').href = d.historyUrl;
 
       // Money
       document.getElementById('detailIn').textContent  = d.in;

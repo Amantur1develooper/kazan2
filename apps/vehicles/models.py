@@ -1,5 +1,6 @@
 from decimal import Decimal
 from django.db import models
+from django.contrib.auth.models import User
 
 
 class VehicleTransaction(models.Model):
@@ -49,6 +50,11 @@ class VehicleTransaction(models.Model):
     notes       = models.TextField('Примечания', blank=True)
     source_file = models.CharField('Файл-источник', max_length=255, blank=True)
     created_at  = models.DateTimeField(auto_now_add=True)
+    created_by  = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name='vehicles_created', verbose_name='Добавил')
+    updated_at  = models.DateTimeField('Изменено', null=True, blank=True)
+    updated_by  = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name='vehicles_updated', verbose_name='Изменил')
 
     class Meta:
         verbose_name = 'Операция склада авто'
@@ -67,3 +73,29 @@ class VehicleTransaction(models.Model):
     def in_balance(self):
         """Машина числится в балансе (ещё не реализована)."""
         return self.amount_out == 0 and self.amount_in <= 0
+
+
+class VehicleLog(models.Model):
+    """Журнал действий со складом авто: кто, когда и что сделал."""
+    ACTIONS = [('create', 'Добавил'), ('update', 'Изменил'), ('sold', 'Статус продажи'),
+               ('delete', 'Удалил'), ('import', 'Импорт')]
+    transaction  = models.ForeignKey(VehicleTransaction, null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name='logs', verbose_name='Операция')
+    vehicle_name = models.CharField('Авто (на момент действия)', max_length=300)
+    action       = models.CharField('Действие', max_length=10, choices=ACTIONS)
+    changes      = models.TextField('Изменения', blank=True)   # строки «Поле: было → стало»
+    user         = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name='+', verbose_name='Пользователь')
+    created_at   = models.DateTimeField('Когда', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Действие со складом авто'
+        verbose_name_plural = 'История склада авто'
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.created_at:%d.%m.%Y %H:%M} {self.get_action_display()} {self.vehicle_name[:40]}'
+
+    @property
+    def change_lines(self):
+        return [l for l in self.changes.splitlines() if l.strip()]
