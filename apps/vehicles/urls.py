@@ -3,6 +3,7 @@ from . import views
 
 urlpatterns = [
     path('',              views.vehicle_list,   name='vehicle_list'),
+    path('export/',       views.vehicle_export_excel, name='vehicle_export_excel'),
     path('history/',      views.vehicle_history, name='vehicle_history'),
     path('<int:pk>/history/', views.vehicle_history, name='vehicle_history_item'),
     path('import/',       views.vehicle_import, name='vehicle_import'),

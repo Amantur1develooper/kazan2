@@ -12,6 +12,10 @@
     <p class="text-muted mb-0" style="font-size:.88rem">Учёт автомобилей как расчётного средства</p>
   </div>
   <div class="d-flex gap-2">
+    <a href="{% url 'vehicle_export_excel' %}?{{ request.GET.urlencode }}" class="veh-btn veh-btn-secondary"
+       title="Скачать подробный отчёт Excel с учётом текущих фильтров">
+      <i class="bi bi-file-earmark-excel me-1" style="color:#16a34a"></i>Excel
+    </a>
     <a href="{% url 'vehicle_history' %}" class="veh-btn veh-btn-secondary">
       <i class="bi bi-clock-history me-1"></i>История
     </a>

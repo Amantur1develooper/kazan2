@@ -85,8 +85,8 @@ def _match_block(text, bmap):
 
 # ── List / overview ───────────────────────────────────────────────────────────
 
-@vehicles_access_required
-def vehicle_list(request):
+def _filtered_qs(request):
+    """Операции с учётом фильтров списка (?org, ?block, ?status, ?q) — общие для списка и Excel."""
     org_id   = request.GET.get('org')
     block_id = request.GET.get('block')
     status   = request.GET.get('status', '')
@@ -113,6 +113,12 @@ def vehicle_list(request):
             Q(source_text__icontains=q)
         )
 
+    return qs, org_id, block_id, status, q
+
+
+@vehicles_access_required
+def vehicle_list(request):
+    qs, org_id, block_id, status, q = _filtered_qs(request)
     transactions = list(qs.order_by('-date', '-created_at'))
 
     # Totals
@@ -352,3 +358,31 @@ def vehicle_history(request, pk=None):
     return render(request, 'vehicles/vehicle_history.html', {
         'logs': logs[:500], 'obj': obj, 'users': users, 'filter_user': user_id or '',
     })
+
+
+# ── Excel report ──────────────────────────────────────────────────────────────
+
+@vehicles_access_required
+def vehicle_export_excel(request):
+    from django.http import HttpResponse
+    from .excel_report import build_report
+
+    qs, org_id, block_id, status, q = _filtered_qs(request)
+    transactions = list(qs.order_by('date', 'created_at'))
+
+    parts = []
+    if org_id:
+        parts.append(f'компания: {Organization.objects.filter(pk=org_id).values_list("name", flat=True).first() or org_id}')
+    if block_id:
+        b = Block.objects.select_related('residential_complex').filter(pk=block_id).first()
+        parts.append(f'объект: {b.residential_complex.name} / Блок {b.name}' if b else f'блок {block_id}')
+    if status:
+        parts.append({'available': 'в наличии', 'sold': 'проданные'}.get(status, status))
+    if q:
+        parts.append(f'поиск «{q}»')
+
+    data = build_report(transactions, ', '.join(parts) or 'нет (все операции)', request.user,
+                        request.build_absolute_uri)
+    resp = HttpResponse(data, content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    resp['Content-Disposition'] = f'attachment; filename="sklad_avto_{timezone.localtime():%Y-%m-%d_%H%M}.xlsx"'
+    return resp
